@@ -2432,9 +2432,11 @@ async function submitTest(force) {
       }
       maxAuto += q.points;
       const accepted = (q.correct || '').split('|').map(a => normalizeAnswer(a)).filter(Boolean);
-      let isCorrect = accepted.includes(studentAns);
-      if (!isCorrect && (q.type === 'fill_blank' || q.type === 'fill_blank_box' || q.type === 'first_letter')) {
-        isCorrect = accepted.some(a => a.length >= 5 && levenshtein(a, studentAns) <= 1);
+      const article = s => ((s || '').toString().toLowerCase().replace(/^[^\p{L}\p{N}]+/u, '').match(/^(a|an|the)\s+\S/) || [])[1] || '';
+      // same rules as grade_attempt_internal: an "exact" item whose key begins with a/an/the tests the article itself
+      let isCorrect = (q.correct || '').split('|').some(k => normalizeAnswer(k) && normalizeAnswer(k) === studentAns && !(q.exact && article(k) && article(k) !== article(raw)));
+      if (!isCorrect && !q.exact && (q.type === 'fill_blank' || q.type === 'fill_blank_box' || q.type === 'first_letter')) {
+        isCorrect = accepted.some(a => a.length >= 5 && !/[0-9]/.test(a) && levenshtein(a, studentAns) <= 1);
       }
       const score = isCorrect ? q.points : 0;
       totalScore += score;
@@ -6552,21 +6554,21 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
         <div class="task">
           <div class="task-instr">Write the words in the correct group. Two words for each group.<span class="m">14 marks</span></div>
           <div class="wordbank">
-            <span>kitchen</span><span>sandwich</span><span>circle</span><span>giraffe</span><span>yogurt</span><span>cupboard</span><span>sandcastle</span>
-            <span>bathroom</span><span>biscuit</span><span>triangle</span><span>monkey</span><span>juice</span><span>pillow</span><span>shell</span>
+            <span>kitchen</span><span>sandwich</span><span>circle</span><span>giraffe</span><span>blond</span><span>cupboard</span><span>sandcastle</span>
+            <span>bathroom</span><span>biscuit</span><span>triangle</span><span>monkey</span><span>curly</span><span>pillow</span><span>shell</span>
           </div>
           <div class="groups">
             <div class="grp"><h4>My house</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>My lunch box</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>Shapes</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>The zoo</h4><div class="slot"></div><div class="slot"></div></div>
-            <div class="grp"><h4>Food &amp; drinks</h4><div class="slot"></div><div class="slot"></div></div>
+            <div class="grp"><h4>Hair</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>My bedroom</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>The beach</h4><div class="slot"></div><div class="slot"></div></div>
           </div>
         </div>
         <div class="key-card key"><h4>Answer key — Vocabulary</h4>
-          <p>My house: kitchen, bathroom · My lunch box: sandwich, biscuit · Shapes: circle, triangle · The zoo: giraffe, monkey · Food &amp; drinks: yogurt, juice · My bedroom: cupboard, pillow · The beach: sandcastle, shell</p>
+          <p>My house: kitchen, bathroom · My lunch box: sandwich, biscuit · Shapes: circle, triangle · The zoo: giraffe, monkey · Hair: blond, curly · My bedroom: cupboard, pillow · The beach: sandcastle, shell</p>
         </div>
       </div>
     </div>
@@ -6584,7 +6586,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           <ol class="qs">
             <li><span class="gap sm"></span> she in the kitchen? Yes, she <span class="gap sm"></span>.</li>
             <li><span class="gap sm"></span> they in the garden? No, they <span class="gap sm"></span>.</li>
-            <li>I <span class="gap sm"></span> got an apple, but I <span class="gap sm"></span> got a drink.</li>
+            <li>I <span class="gap sm"></span> got an apple (✓), but I <span class="gap sm"></span> got a drink (✗).</li>
             <li>She's got long hair. She <span class="gap"></span> short hair.</li>
             <li><span class="gap sm"></span> a doll on the bed. <span class="gap sm"></span> two books under the bed.</li>
             <li>Do you like carrots? No, I <span class="gap"></span>.</li>
@@ -6592,7 +6594,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li>Look! I've got <span class="gap sm"></span> orange.</li>
             <li><span class="gap"></span> make a sandcastle!</li>
           </ol>
-          <div class="note">Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
+          <div class="note">✓ = yes, ✗ = no. Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
         </div>
         <div class="task">
           <div class="task-instr">2 — Circle the correct word.<span class="m">5 marks</span></div>
@@ -7411,21 +7413,21 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
         <div class="task">
           <div class="task-instr">Write the words in the correct group. Two words for each group.<span class="m">14 marks</span></div>
           <div class="wordbank">
-            <span>living room</span><span>apple</span><span>square</span><span>elephant</span><span>rice</span><span>blanket</span><span>crab</span>
-            <span>garden</span><span>pear</span><span>rectangle</span><span>snake</span><span>milk</span><span>shelf</span><span>boat</span>
+            <span>living room</span><span>apple</span><span>square</span><span>elephant</span><span>short</span><span>blanket</span><span>crab</span>
+            <span>garden</span><span>pear</span><span>rectangle</span><span>snake</span><span>curly</span><span>shelf</span><span>boat</span>
           </div>
           <div class="groups">
             <div class="grp"><h4>My house</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>My lunch box</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>Shapes</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>The zoo</h4><div class="slot"></div><div class="slot"></div></div>
-            <div class="grp"><h4>Food &amp; drinks</h4><div class="slot"></div><div class="slot"></div></div>
+            <div class="grp"><h4>Hair</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>My bedroom</h4><div class="slot"></div><div class="slot"></div></div>
             <div class="grp"><h4>The beach</h4><div class="slot"></div><div class="slot"></div></div>
           </div>
         </div>
         <div class="key-card key"><h4>Answer key — Vocabulary</h4>
-          <p>My house: living room, garden · My lunch box: apple, pear · Shapes: square, rectangle · The zoo: elephant, snake · Food &amp; drinks: rice, milk · My bedroom: blanket, shelf · The beach: crab, boat</p>
+          <p>My house: living room, garden · My lunch box: apple, pear · Shapes: square, rectangle · The zoo: elephant, snake · Hair: short, curly · My bedroom: blanket, shelf · The beach: crab, boat</p>
         </div>
       </div>
     </div>
@@ -7443,7 +7445,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           <ol class="qs">
             <li><span class="gap sm"></span> he in the bathroom? Yes, he <span class="gap sm"></span>.</li>
             <li><span class="gap sm"></span> Mum and Dad in the kitchen? No, they <span class="gap sm"></span>.</li>
-            <li>He <span class="gap sm"></span> got black hair, but he <span class="gap sm"></span> got blue eyes.</li>
+            <li>He <span class="gap sm"></span> got black hair (✓), but he <span class="gap sm"></span> got blue eyes (✗).</li>
             <li>I've got a sandwich. I <span class="gap"></span> got a drink.</li>
             <li><span class="gap sm"></span> a doll on the rug. <span class="gap sm"></span> two books on the shelf.</li>
             <li>Do you like fish? Yes, I <span class="gap"></span>.</li>
@@ -7451,7 +7453,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li>Look! I've got <span class="gap sm"></span> banana.</li>
             <li><span class="gap"></span> play ball!</li>
           </ol>
-          <div class="note">Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
+          <div class="note">✓ = yes, ✗ = no. Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
         </div>
         <div class="task">
           <div class="task-instr">2 — Circle the correct word.<span class="m">5 marks</span></div>
@@ -8302,7 +8304,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
         <div class="task">
           <div class="task-instr">1 &mdash; Complete the questions and the answers. Use the words in the box.<span class="m">13 marks</span></div>
           <div class="wordbank">
-            <span>are</span><span>this</span><span>have</span><span>isn't</span><span>those</span><span>has</span><span>have</span>
+            <span>are</span><span>this</span><span>have</span><span>those</span><span>has</span><span>have</span>
             <span>these</span><span>can't</span><span>are</span><span>likes</span><span>hasn't</span><span>is</span><span>have</span>
           </div>
           <ol class="qs">
@@ -8310,9 +8312,9 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li><span class="gap sm"></span> he got a computer? No, he <span class="gap"></span>.</li>
             <li><span class="gap sm"></span> these your pens? Yes, they <span class="gap sm"></span>.</li>
             <li>Can you swim? No, I <span class="gap"></span>.</li>
-            <li><span class="gap sm"></span> is my bag. <span class="gap sm"></span> are my books.</li>
+            <li><span class="gap sm"></span> is my bag. Look here! <span class="gap sm"></span> are my books.</li>
             <li>He <span class="gap"></span> pizza.</li>
-            <li><span class="gap sm"></span> this your teddy? No, it <span class="gap"></span>.</li>
+            <li><span class="gap sm"></span> this your teddy? No, it isn't.</li>
             <li>We <span class="gap sm"></span> got science on Friday.</li>
             <li>Look! <span class="gap"></span> are Rosy's shoes over there.</li>
           </ol>
@@ -8329,7 +8331,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           </ol>
         </div>
         <div class="key-card key"><h4>Answer key &mdash; Grammar</h4>
-          <p><b>1.</b> 1 Have / have &middot; 2 Has / hasn't &middot; 3 Are / are &middot; 4 can't &middot; 5 This / These &middot; 6 likes &middot; 7 Is / isn't &middot; 8 have (&rsquo;ve) &middot; 9 Those</p>
+          <p><b>1.</b> 1 Have / have &middot; 2 Has / hasn't &middot; 3 Are / are &middot; 4 can't &middot; 5 This / These &middot; 6 likes &middot; 7 Is &middot; 8 have (&rsquo;ve) &middot; 9 Those</p>
           <p><b>2.</b> 1 in &middot; 2 have &middot; 3 can &middot; 4 This &middot; 5 likes</p>
         </div>
       </div>
@@ -10914,16 +10916,16 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           <div class="task-instr">1 &mdash; Complete the questions and the answers. Use the words in the box.<span class="m">13 marks</span></div>
           <div class="wordbank">
             <span>hasn't</span><span>have</span><span>these</span><span>is</span><span>are</span><span>likes</span><span>have</span>
-            <span>those</span><span>this</span><span>can't</span><span>has</span><span>are</span><span>isn't</span><span>have</span>
+            <span>those</span><span>this</span><span>can't</span><span>has</span><span>are</span><span>have</span>
           </div>
           <ol class="qs">
             <li><span class="gap sm"></span> you got a cat? Yes, I <span class="gap sm"></span>.</li>
             <li><span class="gap sm"></span> she got a bike? No, she <span class="gap"></span>.</li>
             <li><span class="gap sm"></span> these your books? Yes, they <span class="gap sm"></span>.</li>
             <li>Can you skate? No, I <span class="gap"></span>.</li>
-            <li><span class="gap sm"></span> is my desk. <span class="gap sm"></span> are my pens.</li>
+            <li><span class="gap sm"></span> is my desk. Look here! <span class="gap sm"></span> are my pens.</li>
             <li>She <span class="gap"></span> chicken.</li>
-            <li><span class="gap sm"></span> this your school bag? No, it <span class="gap"></span>.</li>
+            <li><span class="gap sm"></span> this your school bag? No, it isn't.</li>
             <li>We <span class="gap sm"></span> got art on Monday.</li>
             <li>Look! <span class="gap"></span> are Tim's shoes over there.</li>
           </ol>
@@ -10940,7 +10942,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           </ol>
         </div>
         <div class="key-card key"><h4>Answer key &mdash; Grammar</h4>
-          <p><b>1.</b> 1 Have / have &middot; 2 Has / hasn't &middot; 3 Are / are &middot; 4 can't &middot; 5 This / These &middot; 6 likes &middot; 7 Is / isn't &middot; 8 have (&rsquo;ve) &middot; 9 Those</p>
+          <p><b>1.</b> 1 Have / have &middot; 2 Has / hasn't &middot; 3 Are / are &middot; 4 can't &middot; 5 This / These &middot; 6 likes &middot; 7 Is &middot; 8 have (&rsquo;ve) &middot; 9 Those</p>
           <p><b>2.</b> 1 in &middot; 2 have &middot; 3 can &middot; 4 This &middot; 5 likes</p>
         </div>
       </div>
@@ -14391,7 +14393,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
           <ol class="qs">
             <li>There <span class="gap sm"></span> a park here fifty years ago, but there <span class="gap sm"></span> any shops.</li>
             <li><span class="gap sm"></span> you have a good day? Yes, I <span class="gap sm"></span>.</li>
-            <li>I <span class="gap sm"></span> tall when I was five, and my sister <span class="gap sm"></span> a baby.</li>
+            <li>I <span class="gap sm"></span> tall when I was five (✗), and my sister <span class="gap sm"></span> a baby (✓).</li>
             <li>They <span class="gap"></span> pizza 5,000 years ago.</li>
             <li><span class="gap sm"></span> like some cereal? Yes, <span class="gap sm"></span>.</li>
             <li>Mount Everest is the <span class="gap"></span> mountain in the world.</li>
@@ -14399,7 +14401,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li>Look at the sign! You <span class="gap"></span> walk on the grass.</li>
             <li>He <span class="gap"></span> to play basketball tomorrow.</li>
           </ol>
-          <div class="note">Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
+          <div class="note">✓ = yes, ✗ = no. Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
         </div>
         <div class="task">
           <div class="task-instr">2 — Circle the correct word.<span class="m">5 marks</span></div>
@@ -14472,7 +14474,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
         </div>
         <div class="key-card key"><h4>Answer key — Reading</h4>
           <p><b>1.</b> 1 T · 2 F · 3 T · 4 F</p>
-          <p><b>2.</b> 1 Near a (beautiful) beach. · 2 Three. / He's three. · 3 Visit her cousin (in Madrid).</p>
+          <p><b>2.</b> 1 Near a (beautiful) beach. / In Spain. · 2 Three. / He's three. · 3 Visit her cousin (in Madrid).</p>
         </div>
       </div>
     </div>
@@ -15248,9 +15250,9 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <span>weren't</span><span>heavier</span><span>did</span><span>are going</span><span>wasn't</span><span>didn't watch</span>
           </div>
           <ol class="qs">
-            <li>There <span class="gap sm"></span> lots of trams here a hundred years ago, but there <span class="gap sm"></span> a train station.</li>
+            <li>There <span class="gap sm"></span> lots of trams here a hundred years ago (✓), but there <span class="gap sm"></span> a train station (✗).</li>
             <li><span class="gap sm"></span> she watch a film last night? No, she <span class="gap sm"></span>.</li>
-            <li>When I was five I <span class="gap sm"></span> short, and my cousins <span class="gap sm"></span> at school.</li>
+            <li>When I was five I <span class="gap sm"></span> short (✓), and my cousins <span class="gap sm"></span> at school (✗).</li>
             <li>We <span class="gap"></span> TV yesterday.</li>
             <li><span class="gap sm"></span> like some pasta? No, <span class="gap sm"></span>.</li>
             <li>The Nile is the <span class="gap"></span> river in the world.</li>
@@ -15258,7 +15260,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li>In the museum you <span class="gap"></span> touch the old things.</li>
             <li>They <span class="gap"></span> to visit their grandma next week.</li>
           </ol>
-          <div class="note">Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
+          <div class="note">✓ = yes, ✗ = no. Note: questions 1, 2, 3 and 5 carry 2 marks each. All other questions carry 1 mark. Use each word in the box once, and write a capital letter where you need one.</div>
         </div>
         <div class="task">
           <div class="task-instr">2 — Circle the correct word.<span class="m">5 marks</span></div>
@@ -16897,7 +16899,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
         <div class="script key">
           <h4>Teacher script — read each sentence twice, slowly</h4>
           <p><b>Task 1.</b> 1. The customer is reading the menu. &nbsp; 2. He played the trumpet on the stage. &nbsp; 3. The dinosaur model is very big. &nbsp; 4. He scored a goal for his team. &nbsp; 5. Go straight on at the petrol station.</p>
-          <p><b>Task 2.</b> <em>Read the text twice.</em> “Hello! I'm Max. Yesterday was my birthday. My family had a party in the garden. My aunt gave me a new racket because I love tennis. We usually have pizza at parties, but yesterday we had a big bowl of soup and a plate of salad! In the evening we watched a film about space. It was about an astronaut who travelled to the moon. Next week I will be ten.”</p>
+          <p><b>Task 2.</b> <em>Read the text twice.</em> “Hello! I'm Max. Yesterday was my birthday. My family had a party in the garden. My aunt gave me a new racket because I love tennis. We usually have pizza at parties, but yesterday we had a big bowl of soup and a plate of salad! In the evening we watched a film about space. It was about an astronaut who travelled to the moon. Next week I will play tennis with my aunt.”</p>
         </div>
 
         <div class="task">
@@ -16918,7 +16920,7 @@ body.report .hero-score{box-shadow:0 8px 30px rgba(0,122,255,.13);}
             <li>The party was in the house. <span class="gap sm"></span></li>
             <li>Max got a new racket. <span class="gap sm"></span></li>
             <li>They watched a film about dinosaurs. <span class="gap sm"></span></li>
-            <li>Max will be ten next week. <span class="gap sm"></span></li>
+            <li>Max will play tennis next week. <span class="gap sm"></span></li>
           </ol>
         </div>
 
